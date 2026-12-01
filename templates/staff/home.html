@@ -1,0 +1,71 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Staff desk · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="dash-head">
+  <div>
+    <h1>Staff desk</h1>
+    <p class="muted" style="margin:0">{% now "l j F" %}. Signed in as {{ user.get_full_name|default:user.username }}, {{ user.get_role_display|lower }}.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'items:report' 'found' %}">{% icon "plus" 18 %}Log a handed-in item</a>
+</div>
+
+<div class="desk-stats">
+  <a class="desk-stat{% if pending_count %} hot{% endif %}" href="{% url 'items:review_queue' %}">
+    <span class="num">{{ pending_count }}</span><span class="what">Claim{{ pending_count|pluralize }} to check</span>
+    <span class="sub">{% if oldest_pending %}Oldest waiting {{ oldest_pending.created_at|timesince }}{% else %}All caught up{% endif %}</span>
+  </a>
+  <a class="desk-stat" href="{% url 'items:review_queue' %}#collection">
+    <span class="num">{{ approved_count }}</span><span class="what">Ready for collection</span><span class="sub">Owners have a code</span>
+  </a>
+  <a class="desk-stat" href="{% url 'items:shelf' %}">
+    <span class="num">{{ shelf_count }}</span><span class="what">On the shelf</span><span class="sub">{{ logged_today }} logged today</span>
+  </a>
+  <a class="desk-stat" href="{% url 'items:reports' %}">
+    <span class="num">{{ returned_week }}</span><span class="what">Returned this week</span><span class="sub">See all reports</span>
+  </a>
+</div>
+
+<div class="layout-aside">
+  <div>
+    <section class="panel">
+      <div class="panel-head"><h2>Next claims to check</h2>{% if pending_count > 4 %}<a class="small" href="{% url 'items:review_queue' %}">See all {{ pending_count }}</a>{% endif %}</div>
+      {% if next_claims %}
+      <ul class="queue">
+        {% for c in next_claims %}
+        <li class="qrow">
+          <span class="mini-tag">{% icon c.found_item.category.icon 18 %}</span>
+          <span><span class="t">{{ c.found_item.title }}</span><span class="s">Tag No. {{ c.found_item.pk|stringformat:"04d" }}</span></span>
+          <span><span class="t">{{ c.claimant.get_full_name|default:c.claimant.username }}</span><span class="s wait-age{% if c.created_at|is_late %} late{% endif %}">waiting {{ c.created_at|timesince }}</span></span>
+          <a class="btn btn-ink btn-sm" href="{% url 'items:claim_review' c.pk %}">Check claim</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty"><strong>No claims waiting</strong>New claims appear here as soon as students submit them.</div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Recent activity</h2>{% if user.is_lf_admin %}<a class="small" href="{% url 'items:audit_log' %}">Full audit log</a>{% endif %}</div>
+      <ul class="log">
+        {% for e in recent %}
+        <li><time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|timesince }} ago</time>
+          <span><span class="act {% if 'claim' in e.action %}claim{% elif 'item' in e.action %}item{% endif %}">{{ e.action }}</span>{{ e.actor|default:"System" }}{% if e.detail %} <span class="meta">{{ e.detail|truncatechars:60 }}</span>{% endif %}</span></li>
+        {% empty %}<li class="muted">Nothing yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="guide">
+    <h2>{% icon "clipboard-check" %}Daily routine</h2>
+    <ol class="routine" style="margin-top:12px">
+      <li class="{% if not pending_count %}clear{% endif %}"><span><strong>Check new claims</strong><span class="d">Compare answers with the private detail.</span></span><a class="small" href="{% url 'items:review_queue' %}">Open</a></li>
+      <li class="{% if not approved_count %}clear{% endif %}"><span><strong>Release collected items</strong><span class="d">Check ID, enter the owner's code.</span></span><a class="small" href="{% url 'items:review_queue' %}#collection">Open</a></li>
+      <li><span><strong>Log items handed in</strong><span class="d">Add a private detail for every item.</span></span><a class="small" href="{% url 'items:report' 'found' %}">Log</a></li>
+      <li class="{% if not due_soon and not expired_count %}clear{% endif %}"><span><strong>Watch the holding period</strong><span class="d">{{ due_soon }} due within 7 days{% if expired_count %}, {{ expired_count }} overdue{% endif %}.</span></span><a class="small" href="{% url 'items:shelf' %}">Shelf</a></li>
+    </ol>
+    <p class="note">{% icon "lock" 18 %}<span>Every decision and handover is saved to the audit log with your name and the time.</span></p>
+  </aside>
+</div>
+{% endblock %}

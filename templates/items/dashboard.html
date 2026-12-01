@@ -10,6 +10,11 @@
   <button class="btn btn-quiet btn-sm" type="button" data-open-tour>{% icon "circle-help" 18 %}Show me how it works</button>
 </div>
 
+{% if user.is_security %}
+  <a class="desk-stat{% if staff_pending %} hot{% endif %}" href="{% url 'items:staff_home' %}" style="display:flex;gap:16px;align-items:center;margin-bottom:24px">
+    {% icon "shield-check" 28 %}<span><span class="what">Go to the staff desk</span><span class="sub">{{ staff_pending }} claim{{ staff_pending|pluralize }} to check, {{ staff_ready }} ready for collection</span></span>
+  </a>
+{% endif %}
 {% for c in ready %}
   <div class="flash success">{% icon "ticket" %}<span>Your claim for <a href="{% url 'items:claim_detail' c.pk %}">{{ c.found_item.title }}</a> was approved. Bring your collection code and student ID to the security office.</span></div>
 {% endfor %}

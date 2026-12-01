@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block subnav %}
+{% with here=request.resolver_match.url_name %}
+<nav class="staffbar" aria-label="Staff desk">
+  <div class="shell">
+    <a href="{% url 'items:staff_home' %}" {% if here == 'staff_home' %}aria-current="page"{% endif %}>{% icon "house" 17 %}Overview</a>
+    <a href="{% url 'items:review_queue' %}" {% if here == 'review_queue' or here == 'claim_review' or here == 'collect' %}aria-current="page"{% endif %}>{% icon "shield-check" 17 %}Claims{% if staff_pending %}<span class="count">{{ staff_pending }}</span>{% endif %}</a>
+    <a href="{% url 'items:shelf' %}" {% if here == 'shelf' %}aria-current="page"{% endif %}>{% icon "package" 17 %}On the shelf</a>
+    <a href="{% url 'items:lost_list' %}" {% if here == 'lost_list' %}aria-current="page"{% endif %}>{% icon "search" 17 %}Lost reports</a>
+    <a href="{% url 'items:reports' %}" {% if here == 'reports' %}aria-current="page"{% endif %}>{% icon "list" 17 %}Reports</a>
+    {% if user.is_lf_admin %}
+    <a href="{% url 'items:expired' %}" {% if here == 'expired' %}aria-current="page"{% endif %}>{% icon "calendar" 17 %}Holding period</a>
+    <a href="{% url 'items:audit_log' %}" {% if here == 'audit_log' %}aria-current="page"{% endif %}>{% icon "lock" 17 %}Audit log</a>
+    <a href="{% url 'admin:index' %}">{% icon "user" 17 %}Users and settings</a>
+    {% endif %}
+  </div>
+</nav>
+{% endwith %}
+{% endblock %}

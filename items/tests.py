@@ -262,6 +262,21 @@ class StudentGuideTests(Base):
         self.item("lost", "Keys", "two keys", self.owner)
         self.assertNotContains(self.client.get(reverse("items:dashboard")), "data-auto")
 
+    def test_staff_pages_need_security_role(self):
+        self.login(self.owner)
+        for name in ["staff_home", "shelf", "review_queue", "reports"]:
+            self.assertEqual(self.client.get(reverse(f"items:{name}")).status_code, 403, name)
+
+    def test_review_page_shows_private_detail_and_signals(self):
+        lost = self.item("lost", "Tecno phone", "blue case", self.owner, days_ago=2)
+        found = self.item("found", "Tecno phone", "blue cover", self.finder)
+        claim = Claim.objects.create(found_item=found, lost_report=lost, claimant=self.owner,
+                                     identifying_details="dog wallpaper", where_when_lost="library")
+        self.login(self.security)
+        resp = self.client.get(reverse("items:claim_review", args=[claim.pk]))
+        self.assertContains(resp, "brown dog")
+        self.assertIsNotNone(resp.context["match_score"])
+
     def test_guide_page_is_public(self):
         self.assertContains(self.client.get(reverse("items:how")), "How lost and found works")
 
@@ -274,7 +289,7 @@ class SmokeTests(Base):
         for name, args in [("home", []), ("dashboard", []), ("found_list", []), ("lost_list", []),
                            ("detail", [found.pk]), ("detail", [lost.pk]), ("review_queue", []),
                            ("expired", []), ("audit_log", []), ("reports", []),
-                           ("report", ["lost"]), ("report", ["found"]), ("how", [])]:
+                           ("report", ["lost"]), ("report", ["found"]), ("how", []), ("staff_home", []), ("shelf", [])]:
             self.assertEqual(self.client.get(reverse(f"items:{name}", args=args)).status_code, 200, name)
         self.client.logout()
         for name in ["accounts:login", "accounts:register", "items:home"]:

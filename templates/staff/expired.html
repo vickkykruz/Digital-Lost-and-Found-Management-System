@@ -1,0 +1,53 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Holding period · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Past the holding period</h1>
+  <p class="lede">Nobody claimed these in time. Record what happens to each one so the shelf and the records stay in step.</p>
+</div>
+
+<div class="layout-aside">
+  <div>
+    <section class="panel">
+      {% if items %}
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Item</th><th>Held until</th><th>Record outcome</th></tr></thead>
+        <tbody>{% for i in items %}
+          <tr>
+            <td><a href="{% url 'items:detail' i.pk %}"><strong>{{ i.title }}</strong></a><br><span class="small muted">Tag No. {{ i.pk|stringformat:"04d" }}, found {{ i.event_date|date:"j M Y" }}</span></td>
+            <td>{{ i.holding_until|date:"j M Y" }}</td>
+            <td><form method="post" action="{% url 'items:dispose' i.pk %}" class="inline-form">{% csrf_token %}
+              <select name="outcome" aria-label="Outcome for {{ i.title }}"><option value="donated">Donated</option><option value="disposed">Disposed</option></select>
+              <input name="note" placeholder="Where to, or why" aria-label="Note">
+              <button class="btn btn-outline btn-sm">Record</button></form></td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="empty"><strong>Nothing overdue</strong>Items appear here once their holding period ends without a claim.</div>
+      {% endif %}
+    </section>
+
+    {% if done %}
+    <section class="panel">
+      <div class="panel-head"><h2>Recently cleared</h2></div>
+      <ul class="rows">{% for i in done %}
+        <li class="row-link" style="grid-template-columns:1fr auto"><span><span class="row-title">{{ i.title }}</span><span class="row-sub">{{ i.updated_at|date:"j M Y" }}</span></span><span class="pill quiet">{{ i.get_status_display }}</span></li>
+      {% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="guide">
+    <h2>{% icon "circle-help" %}Before you clear an item</h2>
+    <ol>
+      <li><span><strong>Check the lost reports</strong>Search once more in case an owner reported it late.</span></li>
+      <li><span><strong>Wipe or destroy data</strong>Phones, laptops and flash drives must be wiped, ID cards shredded or returned to the issuing office.</span></li>
+      <li><span><strong>Record the outcome</strong>Add where it went, for example the charity or the date it was destroyed.</span></li>
+    </ol>
+  </aside>
+</div>
+{% endblock %}

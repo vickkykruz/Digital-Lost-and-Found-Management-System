@@ -21,7 +21,7 @@
       <a href="{% url 'items:dashboard' %}" {% if here == 'dashboard' %}aria-current="page"{% endif %}>My items</a>
       <a href="{% url 'items:found_list' %}" {% if here == 'found_list' %}aria-current="page"{% endif %}>Browse found items</a>
       <a href="{% url 'items:how' %}" {% if here == 'how' %}aria-current="page"{% endif %}>How it works</a>
-      {% if user.is_security %}<a href="{% url 'items:review_queue' %}">Staff area</a>{% endif %}
+      {% if user.is_security %}<a href="{% url 'items:staff_home' %}" {% if request.resolver_match.route|slice:":6" == "manage" %}aria-current="page"{% endif %}>Staff desk{% if staff_pending %} <span class="role-badge">{{ staff_pending }}</span>{% endif %}</a>{% endif %}
     </nav>
     {% endif %}
     <div class="topbar-end">
@@ -40,6 +40,7 @@
   </div>
 </header>
 
+{% block subnav %}{% endblock %}
 <main>
   <div class="shell">
     {% for m in messages %}

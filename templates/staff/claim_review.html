@@ -1,0 +1,97 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Check claim #{{ claim.pk }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'items:review_queue' %}">{% icon "arrow-left" 18 %}All claims</a>
+<div class="dash-head">
+  <div>
+    <h1>Does "{{ item.title }}" belong to {{ claim.claimant.first_name|default:claim.claimant.username }}?</h1>
+    <p class="muted" style="margin:0">Claim #{{ claim.pk }}, sent {{ claim.created_at|date:"j F, H:i" }} ({{ claim.created_at|timesince }} ago)</p>
+  </div>
+  <span class="pill {{ claim.status|tone }}">{{ claim.get_status_display }}</span>
+</div>
+
+<div class="compare">
+  <section class="compare-side claim-paper">
+    <h2>{% icon "user" %}What the claimant says</h2>
+    <p class="small muted" style="margin:0">Why it's theirs</p>
+    <div class="said">{{ claim.identifying_details|linebreaksbr }}</div>
+    <dl class="kv">
+      <div><dt>Name</dt><dd>{{ claim.claimant.get_full_name|default:claim.claimant.username }}</dd></div>
+      <div><dt>Email</dt><dd>{{ claim.claimant.email }}</dd></div>
+      {% if claim.claimant.phone %}<div><dt>Phone</dt><dd>{{ claim.claimant.phone }}</dd></div>{% endif %}
+      <div><dt>Lost it</dt><dd>{{ claim.where_when_lost|linebreaksbr }}</dd></div>
+      {% if claim.lost_report %}<div><dt>Lost report</dt><dd><a href="{% url 'items:detail' claim.lost_report.pk %}">{{ claim.lost_report.title }}</a>, filed {{ claim.lost_report.created_at|date:"j M" }}</dd></div>{% endif %}
+    </dl>
+  </section>
+
+  <section class="compare-side secret-tag">
+    <h2>{% icon "eye-off" %}What the finder recorded</h2>
+    <p class="small" style="margin:0;color:#6d5b1f">Private detail, never shown to students</p>
+    <div class="secret">{{ item.hidden_detail|default:"No private detail was recorded." }}</div>
+    <dl class="kv">
+      <div><dt>Item</dt><dd><a href="{% url 'items:detail' item.pk %}">{{ item.title }}</a>, tag No. {{ item.pk|stringformat:"04d" }}</dd></div>
+      <div><dt>Found</dt><dd>{{ item.location }}, {{ item.event_date|date:"l j M" }}</dd></div>
+      <div><dt>Public text</dt><dd>{{ item.description }}</dd></div>
+      <div><dt>Logged by</dt><dd>{{ item.reported_by.get_full_name|default:item.reported_by.username }}</dd></div>
+    </dl>
+  </section>
+</div>
+
+<div class="signals" aria-label="Things to note">
+  {% if match_score is not None %}
+    <span class="signal {% if match_score >= 70 %}good{% else %}warn{% endif %}">{% icon "sparkles" 16 %}Their lost report matches this item {{ match_score }}%</span>
+  {% else %}
+    <span class="signal warn">{% icon "info" 16 %}No lost report linked</span>
+  {% endif %}
+  {% if competing %}<span class="signal warn">{% icon "triangle-alert" 16 %}{{ competing|length }} other claim{{ competing|pluralize }} on this item</span>{% endif %}
+  {% if past_rejections %}<span class="signal bad">{% icon "triangle-alert" 16 %}{{ past_rejections }} earlier rejected claim{{ past_rejections|pluralize }} by this person</span>{% endif %}
+  {% if is_finder %}<span class="signal warn">{% icon "info" 16 %}You logged this item. Consider asking a colleague to check it.</span>{% endif %}
+</div>
+
+<div class="layout-aside" style="margin-top:32px">
+  {% if claim.status == 'pending' %}
+  <form class="panel" method="post" novalidate>
+    {% csrf_token %}
+    <h2>Your decision</h2>
+    <div class="decide" role="radiogroup" aria-label="Decision">
+      <div class="approve">
+        <input type="radio" name="decision" value="approve" id="d-approve" {% if form.decision.value == 'approve' %}checked{% endif %}>
+        <label for="d-approve">{% icon "check" 24 %}<span><strong>Approve</strong><span class="d">The details match. Email them a collection code.</span></span></label>
+      </div>
+      <div class="reject">
+        <input type="radio" name="decision" value="reject" id="d-reject" {% if form.decision.value == 'reject' %}checked{% endif %}>
+        <label for="d-reject">{% icon "x" 24 %}<span><strong>Reject</strong><span class="d">The details don't match, or there's not enough to go on.</span></span></label>
+      </div>
+    </div>
+    {% for e in form.decision.errors %}<p class="error">Choose approve or reject.</p>{% endfor %}
+    <div class="field{% if form.note.errors %} has-error{% endif %}">
+      <label for="id_note">Note to the claimant <span class="muted small">(needed if you reject)</span></label>
+      <p class="hint">Be kind and specific, without revealing the private detail. For example: "The description of the lock screen didn't match. Please visit the office with proof of ownership."</p>
+      <textarea name="note" id="id_note" rows="3">{{ form.note.value|default:'' }}</textarea>
+      {% for e in form.note.errors %}<p class="error">{{ e }}</p>{% endfor %}
+    </div>
+    <div class="btn-row"><button class="btn btn-ink" type="submit">Save decision</button>
+      <span class="small muted">{% if competing %}Approving will automatically reject the {{ competing|length }} other claim{{ competing|pluralize }}.{% else %}The claimant is emailed straight away.{% endif %}</span></div>
+  </form>
+  {% else %}
+  <div class="panel">
+    <h2>Decision recorded</h2>
+    <p>{{ claim.get_status_display }} by {{ claim.reviewed_by.get_full_name|default:claim.reviewed_by }} on {{ claim.decided_at|date:"j F Y, H:i" }}.</p>
+    {% if claim.review_note %}<p class="privacy-note">{% icon "info" 20 %}<span>{{ claim.review_note }}</span></p>{% endif %}
+    {% if claim.status == 'approved' %}<a class="btn btn-primary" href="{% url 'items:collect' claim.pk %}">{% icon "ticket" 18 %}Release item</a>{% endif %}
+    {% if claim.status == 'collected' %}<p class="muted">Released by {{ claim.released_by }} on {{ claim.collected_at|date:"j F Y, H:i" }}.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <aside class="guide">
+    <h2>{% icon "shield-check" %}What to look for</h2>
+    <ol>
+      <li><span><strong>Does it match the private detail?</strong>This is the strongest sign. Close wording isn't needed, the same fact is.</span></li>
+      <li><span><strong>Is it more than the public text?</strong>Repeating the description proves nothing. Anyone can read it.</span></li>
+      <li><span><strong>Do place and time fit?</strong>Where they lost it should be near where it was found, and before it was found.</span></li>
+      <li><span><strong>Not sure?</strong>Reject with a note asking them to visit with proof, such as a receipt or a photo with the item.</span></li>
+    </ol>
+  </aside>
+</div>
+{% endblock %}

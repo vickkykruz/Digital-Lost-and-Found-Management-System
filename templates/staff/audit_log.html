@@ -1,0 +1,40 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Audit log · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Audit log</h1>
+  <p class="lede">Every report, decision and handover, with who did it and when. Entries can't be edited or deleted by anyone, including administrators.</p>
+</div>
+
+<nav class="chips-filter" aria-label="Filter">
+  {% for value, label in filters %}
+    <a href="?{% if value %}action={{ value }}{% endif %}" aria-current="{% if action == value %}true{% else %}false{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<section class="panel">
+  <ul class="log">
+    {% for e in page %}
+    <li>
+      <time datetime="{{ e.created_at|date:'c' }}">{{ e.created_at|date:"j M, H:i:s" }}</time>
+      <span>
+        <span class="act {% if 'failed' in e.action or 'rejected' in e.action %}bad{% elif 'code' in e.action %}code{% elif 'claim' in e.action %}claim{% elif 'item' in e.action %}item{% endif %}">{{ e.action }}</span>
+        <strong>{{ e.actor.get_full_name|default:e.actor.username|default:"System" }}</strong>
+        {% if e.target_type %}on {{ e.target_type|lower }} #{{ e.target_id }}{% endif %}
+        {% if e.detail %}<br><span class="meta">{{ e.detail|truncatechars:120 }}</span>{% endif %}
+        {% if e.ip_address %}<span class="meta"> · {{ e.ip_address }}</span>{% endif %}
+      </span>
+    </li>
+    {% empty %}<li class="muted">No entries{% if action %} for this filter{% endif %}.</li>{% endfor %}
+  </ul>
+</section>
+
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-outline btn-sm" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.previous_page_number }}">Newer</a>{% endif %}
+  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-outline btn-sm" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.next_page_number }}">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

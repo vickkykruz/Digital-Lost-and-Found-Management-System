@@ -7,6 +7,8 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from datetime import timedelta
+
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -120,8 +122,14 @@ def lost_list(request):
     qs = Item.objects.filter(kind=Item.Kind.LOST, status=Item.Status.OPEN).select_related(
         "category", "location", "reported_by"
     )
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
     page = Paginator(qs, 20).get_page(request.GET.get("page"))
-    return render(request, "items/lost_list.html", {"page": page})
+    for item in page:
+        matches = find_matches(item, limit=1)
+        item.best = matches[0] if matches else None
+    return render(request, "staff/lost_reports.html", {"page": page, "q": q})
 
 
 def _can_view(user, item):
@@ -221,11 +229,51 @@ def reveal_code(request, pk):
     return render(request, "items/claim_detail.html", {"claim": claim, "new_code": code, "journey": journey.for_claim(claim)})
 
 
+IN_CUSTODY = (Item.Status.OPEN, Item.Status.CLAIM_PENDING, Item.Status.AWAITING_COLLECTION)
+
+
+@security_required
+def staff_home(request):
+    today = timezone.localdate()
+    pending = Claim.objects.filter(status=Claim.Status.PENDING).select_related("found_item", "claimant", "found_item__category")
+    approved = Claim.objects.filter(status=Claim.Status.APPROVED)
+    shelf = Item.objects.filter(kind=Item.Kind.FOUND, status__in=IN_CUSTODY)
+    context = {
+        "pending_count": pending.count(),
+        "oldest_pending": pending.order_by("created_at").first(),
+        "next_claims": pending.order_by("created_at")[:4],
+        "approved_count": approved.count(),
+        "shelf_count": shelf.count(),
+        "due_soon": shelf.filter(holding_until__lte=today + timedelta(days=7)).count(),
+        "expired_count": Item.objects.filter(kind=Item.Kind.FOUND, status=Item.Status.EXPIRED).count(),
+        "logged_today": Item.objects.filter(kind=Item.Kind.FOUND, created_at__date=today).count(),
+        "returned_week": Claim.objects.filter(status=Claim.Status.COLLECTED, collected_at__gte=timezone.now() - timedelta(days=7)).count(),
+        "recent": AuditLog.objects.select_related("actor")[:6],
+    }
+    return render(request, "staff/home.html", context)
+
+
+@security_required
+def shelf(request):
+    today = timezone.localdate()
+    items = list(
+        Item.objects.filter(kind=Item.Kind.FOUND, status__in=IN_CUSTODY)
+        .select_related("category", "location").order_by("holding_until")
+    )
+    for i in items:
+        i.days_left = (i.holding_until - today).days if i.holding_until else None
+    return render(request, "staff/shelf.html", {"items": items})
+
+
 @security_required
 def review_queue(request):
-    pending = Claim.objects.filter(status=Claim.Status.PENDING).select_related("found_item", "claimant")
-    approved = Claim.objects.filter(status=Claim.Status.APPROVED).select_related("found_item", "claimant")
-    return render(request, "items/review_queue.html", {"pending": pending, "approved": approved})
+    pending = Claim.objects.filter(status=Claim.Status.PENDING).select_related(
+        "found_item", "claimant", "found_item__category").order_by("created_at")
+    approved = Claim.objects.filter(status=Claim.Status.APPROVED).select_related(
+        "found_item", "claimant", "found_item__category").order_by("code_expires_at")
+    recent = Claim.objects.filter(status__in=[Claim.Status.REJECTED, Claim.Status.COLLECTED]).select_related(
+        "found_item", "claimant", "reviewed_by").order_by("-decided_at")[:8]
+    return render(request, "staff/claims.html", {"pending": pending, "approved": approved, "recent": recent})
 
 
 @security_required
@@ -280,7 +328,17 @@ def claim_review(request, pk):
             notify(claim.claimant, "Update on your claim", f"Your claim for '{item.title}' was not approved.\n\nReason: {note}")
             messages.info(request, "Claim rejected and the claimant notified.")
         return redirect("items:review_queue")
-    return render(request, "items/claim_review.html", {"claim": claim, "form": form})
+    item = claim.found_item
+    context = {
+        "claim": claim,
+        "form": form,
+        "item": item,
+        "match_score": match_score(claim.lost_report, item) if claim.lost_report else None,
+        "competing": item.claims.filter(status=Claim.Status.PENDING).exclude(pk=claim.pk).select_related("claimant"),
+        "past_rejections": Claim.objects.filter(claimant=claim.claimant, status=Claim.Status.REJECTED).exclude(pk=claim.pk).count(),
+        "is_finder": item.reported_by_id == request.user.pk,
+    }
+    return render(request, "staff/claim_review.html", context)
 
 
 @security_required
@@ -308,13 +366,15 @@ def collect(request, pk):
         else:
             log_action(request, "claim.code_failed", claim)
             messages.error(request, "That code is not valid or has expired.")
-    return render(request, "items/collect.html", {"claim": claim, "form": form})
+    attempts_left = max(settings.MAX_CODE_ATTEMPTS - claim.failed_code_attempts, 0)
+    return render(request, "staff/collect.html", {"claim": claim, "form": form, "attempts_left": attempts_left})
 
 
 @admin_required
 def expired_items(request):
     items = Item.objects.filter(kind=Item.Kind.FOUND, status=Item.Status.EXPIRED).select_related("category", "location")
-    return render(request, "items/expired.html", {"items": items, "form": DisposalForm()})
+    done = Item.objects.filter(kind=Item.Kind.FOUND, status__in=[Item.Status.DONATED, Item.Status.DISPOSED]).order_by("-updated_at")[:10]
+    return render(request, "staff/expired.html", {"items": items, "done": done, "form": DisposalForm()})
 
 
 @admin_required
@@ -337,7 +397,10 @@ def audit_log(request):
     if action:
         qs = qs.filter(action__icontains=action)
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
-    return render(request, "items/audit_log.html", {"page": page, "action": action})
+    keep = request.GET.copy()
+    keep.pop("page", None)
+    filters = [("", "Everything"), ("claim", "Claims"), ("item", "Items"), ("code", "Codes"), ("user", "Accounts")]
+    return render(request, "staff/audit_log.html", {"page": page, "action": action, "filters": filters, "keep": keep.urlencode()})
 
 
 @security_required
@@ -360,4 +423,14 @@ def reports(request):
         "by_category": by_category,
         "by_location": by_location,
     }
-    return render(request, "items/reports.html", context)
+    top = max([r["total"] for r in by_category] + [1])
+    for r in by_category:
+        r["pct"] = round(100 * r["total"] / top)
+        r["ret_pct"] = round(100 * r["returned"] / top)
+    top_loc = max([r["lost"] + r["found"] for r in by_location] + [1])
+    for r in by_location:
+        r["lost_pct"] = round(100 * r["lost"] / top_loc)
+        r["found_pct"] = round(100 * r["found"] / top_loc)
+    context["by_category"], context["by_location"] = list(by_category), list(by_location)
+    context["claim_counts"] = {c["status"]: c["n"] for c in context.pop("claims")}
+    return render(request, "staff/reports.html", context)

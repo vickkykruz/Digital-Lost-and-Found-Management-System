@@ -1,0 +1,47 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Release item · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'items:review_queue' %}#collection">{% icon "arrow-left" 18 %}Ready for collection</a>
+<div class="page-head">
+  <h1>Hand over "{{ claim.found_item.title }}"</h1>
+  <p class="lede">Tag No. {{ claim.found_item.pk|stringformat:"04d" }}. Check the person in front of you, then enter their code.</p>
+</div>
+
+<div class="layout-aside">
+  <div class="handover">
+    <div class="who-card">
+      <span class="avatar">{{ claim.claimant.first_name|first|default:claim.claimant.username|first|upper }}{{ claim.claimant.last_name|first|upper }}</span>
+      <span><strong>{{ claim.claimant.get_full_name|default:claim.claimant.username }}</strong>
+        <span>Their student ID must show this name. Approved by {{ claim.reviewed_by.get_full_name|default:claim.reviewed_by }}.</span></span>
+    </div>
+
+    <form class="panel" method="post" autocomplete="off" novalidate>
+      {% csrf_token %}
+      {% if claim.code_locked %}
+        <div class="flash error">{% icon "triangle-alert" %}<span>This code is locked after too many wrong tries. Ask the owner to open their claim and choose "Show a new code".</span></div>
+      {% endif %}
+      <div class="field{% if form.code.errors %} has-error{% endif %}">
+        <label for="id_code">Collection code</label>
+        <p class="hint">6 letters and numbers. Ask the owner to read it out or show their screen.</p>
+        <input type="text" name="code" id="id_code" class="code-input" maxlength="6" minlength="6" required autocapitalize="characters" spellcheck="false" inputmode="text" value="{{ form.code.value|default:'' }}" {% if claim.code_locked %}disabled{% endif %}>
+        {% for e in form.code.errors %}<p class="error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="btn-row" style="justify-content:space-between">
+        <button class="btn btn-primary" {% if claim.code_locked %}disabled{% endif %}>{% icon "check" 18 %}Verify and release</button>
+        <span class="attempts{% if attempts_left <= 2 %} low{% endif %}">{{ attempts_left }} attempt{{ attempts_left|pluralize }} left</span>
+      </div>
+    </form>
+  </div>
+
+  <aside class="guide">
+    <h2>{% icon "ticket" %}Handover checklist</h2>
+    <ol>
+      <li><span><strong>Check their student ID</strong>The name must match the one shown here.</span></li>
+      <li><span><strong>Enter their code</strong>Each code works once and expires {{ claim.code_expires_at|date:"j M" }}.</span></li>
+      <li><span><strong>Hand the item over</strong>Find tag No. {{ claim.found_item.pk|stringformat:"04d" }} on the shelf. The handover is logged in your name.</span></li>
+    </ol>
+    <p class="note">{% icon "lock" 18 %}<span>Never release an item without a valid code, even if the person seems genuine.</span></p>
+  </aside>
+</div>
+{% endblock %}

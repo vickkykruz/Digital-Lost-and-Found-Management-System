@@ -1,0 +1,46 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Reports · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Reports</h1>
+  <p class="lede">{{ recovery_rate }}% of found items have gone back to their owners. Use the breakdowns below to see where things go missing most.</p>
+</div>
+
+<div class="desk-stats">
+  <div class="desk-stat hot"><span class="num">{{ recovery_rate }}%</span><span class="what">Recovery rate</span><span class="sub">{{ returned }} of {{ total_found }} found items returned</span></div>
+  <div class="desk-stat"><span class="num">{{ total_lost }}</span><span class="what">Lost reports</span><span class="sub">Filed by students and staff</span></div>
+  <div class="desk-stat"><span class="num">{{ claim_counts.pending|default:0 }}</span><span class="what">Claims waiting</span><span class="sub">{{ claim_counts.approved|default:0 }} approved, not yet collected</span></div>
+  <div class="desk-stat"><span class="num">{{ claim_counts.rejected|default:0 }}</span><span class="what">Claims rejected</span><span class="sub">Details didn't match</span></div>
+</div>
+
+<div class="two-col">
+  <section class="panel">
+    <h2>Found items by type</h2>
+    <div class="legend"><span><i style="background:var(--manila-edge)"></i>Handed in</span><span><i style="background:var(--go)"></i>Returned</span></div>
+    <div class="bars">
+      {% for r in by_category %}
+      <div class="bar-row">
+        <span>{{ r.category__name }}</span>
+        <span class="bar-track" title="{{ r.total }} handed in, {{ r.returned }} returned"><span class="bar-fill" style="width:{{ r.pct }}%"></span><span class="bar-fill ret" style="width:{{ r.ret_pct }}%"></span></span>
+        <span class="bar-num">{{ r.returned }}/{{ r.total }}</span>
+      </div>
+      {% empty %}<p class="muted">No found items yet.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Where things go missing</h2>
+    <div class="legend"><span><i style="background:var(--ink-2)"></i>Reported lost</span><span><i style="background:var(--manila-edge)"></i>Found</span></div>
+    <div class="bars">
+      {% for r in by_location %}{% if r.lost or r.found %}
+      <div class="bar-row">
+        <span>{{ r.location__name }}</span>
+        <span class="bar-track" title="{{ r.lost }} lost, {{ r.found }} found" style="display:flex"><span class="bar-fill lost" style="position:static;width:{{ r.lost_pct }}%;border-radius:7px 0 0 7px"></span><span class="bar-fill" style="position:static;width:{{ r.found_pct }}%;border-radius:0 7px 7px 0"></span></span>
+        <span class="bar-num">{{ r.lost }} / {{ r.found }}</span>
+      </div>
+      {% endif %}{% empty %}<p class="muted">No reports yet.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

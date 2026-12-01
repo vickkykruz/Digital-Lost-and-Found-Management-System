@@ -1,0 +1,75 @@
+{% extends "staff/base.html" %}
+{% load ui %}
+{% block title %}Claims · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Claims</h1>
+  <p class="lede">Check new claims, oldest first, then release approved items when owners arrive with their code.</p>
+</div>
+
+<div class="layout-aside">
+  <div>
+    <section class="panel">
+      <div class="panel-head"><h2>Waiting to be checked</h2><span class="pill n {% if pending %}wait{% else %}done{% endif %}">{{ pending|length }}</span></div>
+      {% if pending %}
+      <ul class="queue">
+        {% for c in pending %}
+        <li class="qrow">
+          <span class="mini-tag">{% icon c.found_item.category.icon 18 %}</span>
+          <span><span class="t">{{ c.found_item.title }}</span><span class="s">Tag No. {{ c.found_item.pk|stringformat:"04d" }} · {{ c.found_item.location }}</span></span>
+          <span><span class="t">{{ c.claimant.get_full_name|default:c.claimant.username }}</span><span class="s wait-age{% if c.created_at|is_late %} late{% endif %}">waiting {{ c.created_at|timesince }}</span></span>
+          <a class="btn btn-ink btn-sm" href="{% url 'items:claim_review' c.pk %}">Check claim</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty"><strong>All caught up</strong>There are no claims waiting. New ones appear here straight away.</div>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="collection">
+      <div class="panel-head"><h2>Ready for collection</h2><span class="pill n go">{{ approved|length }}</span></div>
+      {% if approved %}
+      <ul class="queue">
+        {% for c in approved %}
+        <li class="qrow">
+          <span class="mini-tag">{% icon c.found_item.category.icon 18 %}</span>
+          <span><span class="t">{{ c.found_item.title }}</span><span class="s">Tag No. {{ c.found_item.pk|stringformat:"04d" }}</span></span>
+          <span><span class="t">{{ c.claimant.get_full_name|default:c.claimant.username }}</span><span class="s">Code expires in {{ c.code_expires_at|timeuntil }}</span></span>
+          <a class="btn btn-primary btn-sm" href="{% url 'items:collect' c.pk %}">{% icon "ticket" 16 %}Release item</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty"><strong>Nothing to hand over</strong>Approved claims appear here until the owner collects.</div>
+      {% endif %}
+    </section>
+
+    {% if recent %}
+    <section class="panel">
+      <div class="panel-head"><h2>Recently closed</h2></div>
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Item</th><th>Claimant</th><th>Outcome</th><th>By</th></tr></thead>
+        <tbody>{% for c in recent %}
+          <tr><td><a href="{% url 'items:claim_review' c.pk %}">{{ c.found_item.title }}</a></td><td>{{ c.claimant }}</td>
+            <td><span class="pill {{ c.status|tone }}">{{ c.get_status_display }}</span></td><td class="muted">{{ c.reviewed_by|default:"" }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="guide">
+    <h2>{% icon "circle-help" %}How claims work</h2>
+    <ol>
+      <li><span><strong>A student claims an item</strong>They describe what makes it theirs.</span></li>
+      <li><span><strong>You compare</strong>Their answers against the private detail the finder recorded.</span></li>
+      <li><span><strong>You decide</strong>Approving emails them a one-time code. Rejecting needs a reason they'll see.</span></li>
+      <li><span><strong>They collect</strong>Check their ID, enter the code, hand the item over.</span></li>
+    </ol>
+    <p class="note">{% icon "info" 18 %}<span>Try to check claims within two working days. Waiting times over three days are shown in red.</span></p>
+  </aside>
+</div>
+{% endblock %}

@@ -21,3 +21,13 @@ def tone(status):
         "returned": "done", "collected": "done",
         "rejected": "stop", "expired": "stop",
     }.get(status, "quiet")
+
+
+@register.filter
+def is_late(value, days=3):
+    """True when a datetime is more than `days` old (used to flag slow claims)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    return bool(value) and value < timezone.now() - timedelta(days=int(days))

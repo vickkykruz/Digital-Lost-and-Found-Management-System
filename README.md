@@ -13,7 +13,17 @@ Built with Python 3.11+, Django 5.2 and PostgreSQL (SQLite works for local devel
 - Works offline: fonts and icons are bundled, so no internet is needed for a demo.
 - Mobile-first, with a bottom tab bar on phones.
 
-Staff pages still use the earlier Bootstrap layout and will be redesigned next.
+## Staff desk
+
+Security officers and administrators get a Staff desk link with its own navigation:
+
+- **Overview:** claims to check, items ready for collection, what's on the shelf, a daily routine checklist that ticks itself off, and recent activity.
+- **Claims:** a queue, oldest first, with claims waiting over three days flagged in red.
+- **Check a claim:** the claimant's answers side by side with the finder's private detail, plus warning signs (match score with their lost report, competing claims, earlier rejected claims, reviewing an item you logged yourself). Rejecting requires a note.
+- **Release:** the claimant's name to check against their ID, a large code box, and the number of attempts left.
+- **On the shelf:** every item in custody with days left in its holding period.
+- **Lost reports:** what students are looking for, with the best match on the shelf.
+- **Reports, holding period and audit log** for administrators.
 
 ## Run it locally
 
