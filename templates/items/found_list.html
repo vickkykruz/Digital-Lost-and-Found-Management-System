@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Found items · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Found items waiting for their owners</h1>
+<form class="row g-2 mb-4" method="get">
+  <div class="col-md-5"><input name="q" value="{{ form.q.value|default:'' }}" class="form-control" placeholder="Search e.g. phone, blue bag, ID card"></div>
+  <div class="col-md-3">{{ form.category }}</div>
+  <div class="col-md-3">{{ form.location }}</div>
+  <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
+</form>
+<script>document.querySelectorAll('form select').forEach(el => el.classList.add('form-select'));</script>
+<div class="row g-3">
+  {% for item in page %}<div class="col-6 col-md-4 col-lg-3">{% include "items/_item_card.html" %}</div>
+  {% empty %}<p class="text-muted">Nothing matches your search. Try fewer words, or <a href="{% url 'items:report' 'lost' %}">report your item as lost</a> and we'll tell you if it turns up.</p>{% endfor %}
+</div>
+{% include "items/_pager.html" %}
+{% endblock %}

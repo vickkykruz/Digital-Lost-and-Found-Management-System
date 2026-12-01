@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Audit log · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Audit log</h1>
+<p class="text-muted">Every action in the system is recorded here. Entries cannot be edited or deleted.</p>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input name="action" value="{{ action }}" class="form-control" placeholder="Filter by action, e.g. claim"></div>
+  <div class="col-auto"><button class="btn btn-outline-primary">Filter</button></div>
+</form>
+<div class="card p-3">
+<table class="table table-sm mb-0">
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th></tr></thead>
+  <tbody>{% for e in page %}
+    <tr><td class="text-nowrap">{{ e.created_at|date:"j M Y, H:i:s" }}</td><td>{{ e.actor|default:"system" }}</td><td><code>{{ e.action }}</code></td>
+      <td>{{ e.target_type }} {{ e.target_id|default_if_none:"" }}</td><td>{{ e.detail|truncatechars:80 }}</td><td>{{ e.ip_address|default_if_none:"" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">No entries.</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% include "items/_pager.html" %}
+{% endblock %}

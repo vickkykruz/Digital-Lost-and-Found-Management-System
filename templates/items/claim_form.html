@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Claim {{ item.title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card p-4">
+    <h1 class="h4">Claim: {{ item.title }}</h1>
+    <p class="text-muted">To protect owners, a staff member checks every claim against a private detail recorded when the item was handed in. Be as specific as you can.</p>
+    <form method="post">{% csrf_token %}
+      {% include "form_fields.html" %}
+      <button class="btn btn-primary">Submit claim</button>
+      <a href="{% url 'items:detail' item.pk %}" class="btn btn-link">Cancel</a>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<div class="card h-100">
+  {% if item.photo %}<img src="{{ item.photo.url }}" class="card-img-top item-thumb" alt="{{ item.title }}">
+  {% else %}<div class="item-thumb d-flex align-items-center justify-content-center text-muted small">No photo</div>{% endif %}
+  <div class="card-body">
+    <h3 class="h6 mb-1"><a href="{% url 'items:detail' item.pk %}" class="stretched-link text-decoration-none">{{ item.title }}</a></h3>
+    <div class="small text-muted">{{ item.category }} · {{ item.location }}</div>
+    <div class="small text-muted">{{ item.get_kind_display }} {{ item.event_date|date:"j M Y" }}</div>
+  </div>
+</div>

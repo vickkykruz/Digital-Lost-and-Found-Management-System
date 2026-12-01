@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Release item · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6">
+  <div class="card p-4">
+    <h1 class="h4">Release: {{ claim.found_item.title }}</h1>
+    <p>Claimant: <strong>{{ claim.claimant.get_full_name|default:claim.claimant.username }}</strong>. Check their ID card, then enter the code they show you.</p>
+    {% if claim.code_locked %}<div class="alert alert-danger">Locked after too many wrong codes. The claimant must request a new code from their claim page.</div>{% endif %}
+    <form method="post" autocomplete="off">{% csrf_token %}
+      {% include "form_fields.html" %}
+      <button class="btn btn-success w-100">Verify and release</button>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

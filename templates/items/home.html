@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-4 p-md-5 mb-4 bg-white rounded-3 shadow-sm">
+  <h1 class="display-6 fw-semibold">Lost something on campus?</h1>
+  <p class="lead col-md-8">Report it in a minute, get told when a similar item is handed in, and collect it safely from the security office with a one-time code.</p>
+  <a class="btn btn-primary btn-lg me-2" href="{% url 'items:report' 'lost' %}">I lost something</a>
+  <a class="btn btn-outline-primary btn-lg" href="{% url 'items:report' 'found' %}">I found something</a>
+  <p class="mt-4 mb-0 text-muted">{{ stats.found_open }} item{{ stats.found_open|pluralize }} waiting for owners · {{ stats.returned }} returned so far</p>
+</div>
+{% if user.is_authenticated and recent %}
+  <h2 class="h5 mb-3">Recently found</h2>
+  <div class="row g-3">
+    {% for item in recent %}<div class="col-6 col-md-4 col-lg-2">{% include "items/_item_card.html" %}</div>{% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

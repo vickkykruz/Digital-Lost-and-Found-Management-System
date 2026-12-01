@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Claim #{{ claim.pk }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card p-4">
+    <div class="d-flex justify-content-between"><h1 class="h4">Claim #{{ claim.pk }}</h1><span class="badge s-{{ claim.status }} align-self-start">{{ claim.get_status_display }}</span></div>
+    <p>Item: <a href="{% url 'items:detail' claim.found_item.pk %}">{{ claim.found_item.title }}</a></p>
+    <dl>
+      <dt>Identifying details you gave</dt><dd>{{ claim.identifying_details|linebreaksbr }}</dd>
+      <dt>Where and when you lost it</dt><dd>{{ claim.where_when_lost|linebreaksbr }}</dd>
+      {% if claim.review_note %}<dt>Note from staff</dt><dd>{{ claim.review_note }}</dd>{% endif %}
+    </dl>
+
+    {% if new_code %}
+      <div class="alert alert-success">
+        <div class="small">Your collection code</div>
+        <div class="display-6 fw-bold font-monospace" style="letter-spacing:.3em">{{ new_code }}</div>
+        <div class="small">Show this at the security office. It works once and expires in a few days. This page won't show it again, so write it down. Never share it.</div>
+      </div>
+    {% elif claim.status == 'approved' and claim.claimant_id == user.pk %}
+      <div class="alert alert-info">
+        <p>Good news: your claim was approved. Your collection code was emailed to you.</p>
+        <form method="post" action="{% url 'items:reveal_code' claim.pk %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-primary">Show a new code (the old one will stop working)</button>
+        </form>
+      </div>
+    {% elif claim.status == 'pending' %}
+      <div class="alert alert-secondary mb-0">A staff member will review your claim soon. You'll get an email with the decision.</div>
+    {% elif claim.status == 'collected' %}
+      <div class="alert alert-success mb-0">Collected on {{ claim.collected_at|date:"j M Y, H:i" }}. Glad you got it back!</div>
+    {% endif %}
+  </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Reports · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Reports</h1>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card p-3"><div class="fs-3 fw-semibold">{{ total_lost }}</div><div class="text-muted">lost reports</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="fs-3 fw-semibold">{{ total_found }}</div><div class="text-muted">found items logged</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="fs-3 fw-semibold">{{ returned }}</div><div class="text-muted">returned to owners</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="fs-3 fw-semibold">{{ recovery_rate }}%</div><div class="text-muted">recovery rate</div></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card p-3">
+    <h2 class="h6">Found items by category</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Category</th><th class="text-end">Found</th><th class="text-end">Returned</th></tr></thead>
+    <tbody>{% for r in by_category %}<tr><td>{{ r.category__name }}</td><td class="text-end">{{ r.total }}</td><td class="text-end">{{ r.returned }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">No data yet.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  <div class="col-lg-6"><div class="card p-3">
+    <h2 class="h6">Where things go missing</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Location</th><th class="text-end">Lost</th><th class="text-end">Found</th></tr></thead>
+    <tbody>{% for r in by_location %}<tr><td>{{ r.location__name }}</td><td class="text-end">{{ r.lost }}</td><td class="text-end">{{ r.found }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">No data yet.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div>
+{% endblock %}
