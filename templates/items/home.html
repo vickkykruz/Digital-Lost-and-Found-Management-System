@@ -1,16 +1,34 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block content %}
-<div class="p-4 p-md-5 mb-4 bg-white rounded-3 shadow-sm">
-  <h1 class="display-6 fw-semibold">Lost something on campus?</h1>
-  <p class="lead col-md-8">Report it in a minute, get told when a similar item is handed in, and collect it safely from the security office with a one-time code.</p>
-  <a class="btn btn-primary btn-lg me-2" href="{% url 'items:report' 'lost' %}">I lost something</a>
-  <a class="btn btn-outline-primary btn-lg" href="{% url 'items:report' 'found' %}">I found something</a>
-  <p class="mt-4 mb-0 text-muted">{{ stats.found_open }} item{{ stats.found_open|pluralize }} waiting for owners · {{ stats.returned }} returned so far</p>
-</div>
-{% if user.is_authenticated and recent %}
-  <h2 class="h5 mb-3">Recently found</h2>
-  <div class="row g-3">
-    {% for item in recent %}<div class="col-6 col-md-4 col-lg-2">{% include "items/_item_card.html" %}</div>{% endfor %}
+<section class="hero">
+  <div>
+    <h1>Lost it on campus? It might already be at the security office.</h1>
+    <p class="lede">Report what you lost, get an email when something similar is handed in, and collect it safely with a one-time code. No more scrolling through group chats.</p>
+    <div class="btn-row">
+      {% if user.is_authenticated %}
+        <a class="btn btn-primary" href="{% url 'items:report' 'lost' %}">{% icon "search" %}Report a lost item</a>
+        <a class="btn btn-outline" href="{% url 'items:report' 'found' %}">I found something</a>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'accounts:register' %}">Create a free account</a>
+        <a class="btn btn-outline" href="{% url 'accounts:login' %}">Log in</a>
+      {% endif %}
+    </div>
+    <div class="stat-line">
+      <div><strong>{{ stats.found_open }}</strong>item{{ stats.found_open|pluralize }} waiting for owners</div>
+      <div><strong>{{ stats.returned }}</strong>returned so far</div>
+    </div>
   </div>
-{% endif %}
+  <div class="hero-tags" aria-hidden="true">
+    <div class="tag-wrap t1"><div class="tag-card"><div class="tag-photo">{% icon "smartphone" 40 %}</div><span class="tag-no">No. 0142</span><div class="tag-title">Phone in a blue case</div><div class="tag-meta"><span>{% icon "map-pin" 15 %}Main library</span></div></div></div>
+    <div class="tag-wrap t2"><div class="tag-card"><div class="tag-photo">{% icon "id-card" 40 %}</div><span class="tag-no">No. 0187</span><div class="tag-title">Student ID card</div><div class="tag-meta"><span>{% icon "map-pin" 15 %}Cafeteria</span></div></div></div>
+    <div class="tag-wrap t3"><div class="tag-card"><div class="tag-photo">{% icon "usb" 40 %}</div><span class="tag-no">No. 0203</span><div class="tag-title">32GB flash drive</div><div class="tag-meta"><span>{% icon "map-pin" 15 %}CS lab</span></div></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>From lost to found in five steps</h2>
+  {% include "items/_how_steps.html" %}
+  <p style="margin-top:24px"><a href="{% url 'items:how' %}">Read the full guide</a></p>
+</section>
 {% endblock %}

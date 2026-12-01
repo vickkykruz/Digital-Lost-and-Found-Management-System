@@ -1,0 +1,25 @@
+{% load ui %}
+<dialog class="tour" id="tour" aria-labelledby="tour-title" {% if auto_tour %}data-auto{% endif %}>
+  <div class="tour-top">
+    <div class="tour-dots"><span></span><span></span><span></span></div>
+    <h2 id="tour-title" style="margin:0">Welcome, {{ user.first_name|default:user.username }}</h2>
+  </div>
+  <div class="tour-body">
+    <div class="tour-slide">
+      <h3>{% icon "clipboard-check" %} Lost something? Report it</h3>
+      <p>Use the yellow <strong>Report lost item</strong> button. Describe it in your own words, the more detail the better. We'll keep checking new items against it, so you don't have to.</p>
+    </div>
+    <div class="tour-slide">
+      <h3>{% icon "bell" %} We'll tell you when it turns up</h3>
+      <p>When something similar is handed in, you'll get an email and see it under <strong>My items</strong>. You can also browse everything that's been found.</p>
+    </div>
+    <div class="tour-slide">
+      <h3>{% icon "ticket" %} Claim it, then collect it</h3>
+      <p>Answer a few questions to prove it's yours. Once staff approve, you'll get a one-time code. Show it with your student ID at the security office.</p>
+    </div>
+    <div class="tour-nav">
+      <button type="button" class="btn btn-quiet" data-tour-skip>Skip</button>
+      <button type="button" class="btn btn-ink" data-tour-next autofocus>Next</button>
+    </div>
+  </div>
+</dialog>

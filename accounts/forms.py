@@ -12,7 +12,15 @@ class RegisterForm(UserCreationForm):
 
     class Meta:
         model = User
-        fields = ("username", "first_name", "last_name", "email", "phone")
+        fields = ("first_name", "last_name", "email", "username", "phone")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].help_text = "You will use this to log in. Letters, numbers and . _ - only."
+        self.fields["phone"].label = "Phone number (optional)"
+        self.fields["phone"].help_text = "Only staff see this, in case they need to reach you about a claim."
+        self.fields["password1"].help_text = "At least 10 characters. Avoid common passwords."
+        self.fields["password2"].help_text = ""
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower().strip()

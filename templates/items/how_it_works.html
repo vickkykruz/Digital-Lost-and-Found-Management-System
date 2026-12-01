@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}How it works · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>How lost and found works</h1>
+  <p class="lede">Everything goes through the security office, and nothing is handed over until staff are sure it's going to the right person.</p>
+  {% if user.is_authenticated %}<p style="margin-top:16px"><button class="btn btn-outline btn-sm" type="button" data-open-tour>{% icon "sparkles" 18 %}Replay the quick tour</button></p>{% endif %}
+</div>
+
+<div class="layout-aside">
+  <div>
+    <div class="panel">
+      <h2>If you lost something</h2>
+      {% include "items/_how_steps.html" %}
+    </div>
+
+    <div class="panel">
+      <h2>If you found something</h2>
+      <ol class="how" style="grid-template-columns:repeat(3,1fr)">
+        <li><h3>Log it here</h3><p>Describe the item in general terms and say where you found it.</p></li>
+        <li><h3>Add a private detail</h3><p>Note one thing only the owner would know, like the lock screen. Only security sees it.</p></li>
+        <li><h3>Hand it in</h3><p>Take the item to the security office. They keep it safe until the owner collects it.</p></li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <h2>Questions students ask</h2>
+      <h3>Why can't I see who found my item?</h3>
+      <p>To keep everyone safe, items are always returned through the security office, not person to person.</p>
+      <h3>Why was my claim rejected?</h3>
+      <p>Your answers didn't match the private detail recorded for that item. Staff leave a note explaining why. You can try again with more detail, or visit the office in person.</p>
+      <h3>What if I lose my collection code?</h3>
+      <p>Open your claim and choose "Show a new code". The old code stops working straight away.</p>
+      <h3>How long are items kept?</h3>
+      <p>Found items are kept for about two months. After that, unclaimed items may be donated or disposed of.</p>
+    </div>
+  </div>
+
+  <aside class="guide">
+    <h2>{% icon "shield-check" %}How your item stays safe</h2>
+    <ol>
+      <li><span><strong>Private detail</strong>The finder records something only the owner would know. It's never shown publicly.</span></li>
+      <li><span><strong>Checked by staff</strong>A security officer reviews every claim by hand before approving it.</span></li>
+      <li><span><strong>One-time code</strong>Only the approved owner gets a code. It works once and expires after 7 days.</span></li>
+      <li><span><strong>Every step recorded</strong>Each report, decision and handover is logged with a name and time.</span></li>
+    </ol>
+  </aside>
+</div>
+{% if user.is_authenticated %}{% include "items/_tour.html" %}{% endif %}
+{% endblock %}

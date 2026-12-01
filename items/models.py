@@ -17,6 +17,7 @@ def validate_image_size(f):
 
 class Category(models.Model):
     name = models.CharField(max_length=80, unique=True)
+    icon = models.CharField(max_length=40, default="package", help_text="Icon name, e.g. smartphone, key-round")
 
     class Meta:
         ordering = ["name"]

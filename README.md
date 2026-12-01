@@ -4,6 +4,17 @@ A web application for educational institutions to report, match, verify and retu
 
 Built with Python 3.11+, Django 5.2 and PostgreSQL (SQLite works for local development).
 
+## Student interface
+
+- Every found item is shown as a lost-property tag, so students can scan what's been handed in at a glance.
+- A five-step journey bar (Reported, Possible match, Claim checked, Ready to collect, Back with you) on every lost report and claim tells students where they are and what happens next.
+- Report forms are split into short steps with a review screen before sending.
+- Each page has a "how this works" panel, and new students get a three-slide welcome tour (replayable from the guide page).
+- Works offline: fonts and icons are bundled, so no internet is needed for a demo.
+- Mobile-first, with a bottom tab bar on phones.
+
+Staff pages still use the earlier Bootstrap layout and will be redesigned next.
+
 ## Run it locally
 
 ```bash

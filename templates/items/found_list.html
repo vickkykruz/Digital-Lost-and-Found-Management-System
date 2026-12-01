@@ -1,17 +1,49 @@
 {% extends "base.html" %}
-{% block title %}Found items · {{ SITE_NAME }}{% endblock %}
+{% load ui %}
+{% block title %}Browse found items · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<h1 class="h4 mb-3">Found items waiting for their owners</h1>
-<form class="row g-2 mb-4" method="get">
-  <div class="col-md-5"><input name="q" value="{{ form.q.value|default:'' }}" class="form-control" placeholder="Search e.g. phone, blue bag, ID card"></div>
-  <div class="col-md-3">{{ form.category }}</div>
-  <div class="col-md-3">{{ form.location }}</div>
-  <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
-</form>
-<script>document.querySelectorAll('form select').forEach(el => el.classList.add('form-select'));</script>
-<div class="row g-3">
-  {% for item in page %}<div class="col-6 col-md-4 col-lg-3">{% include "items/_item_card.html" %}</div>
-  {% empty %}<p class="text-muted">Nothing matches your search. Try fewer words, or <a href="{% url 'items:report' 'lost' %}">report your item as lost</a> and we'll tell you if it turns up.</p>{% endfor %}
+<div class="page-head">
+  <h1>Found items</h1>
+  <p class="lede">Everything here is at the security office waiting for its owner. Spot yours? Open it and start a claim.</p>
 </div>
-{% include "items/_pager.html" %}
+
+<form method="get" data-autosubmit role="search">
+  <div class="searchbar">
+    <div class="input-ic">{% icon "search" 20 %}<input type="search" name="q" value="{{ form.q.value|default:'' }}" placeholder="Try 'blue bag', 'Tecno' or 'ID card'" aria-label="Search found items"></div>
+    <button class="btn btn-ink">Search</button>
+  </div>
+  <div class="filters">
+    <select name="category" aria-label="Filter by type">
+      <option value="">All types</option>
+      {% for value, label in form.fields.category.choices %}{% if value %}<option value="{{ value }}" {% if form.category.value|stringformat:'s' == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+    </select>
+    <select name="location" aria-label="Filter by place">
+      <option value="">Anywhere on campus</option>
+      {% for value, label in form.fields.location.choices %}{% if value %}<option value="{{ value }}" {% if form.location.value|stringformat:'s' == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+    </select>
+    {% if filtering %}<a class="btn btn-quiet btn-sm" href="{% url 'items:found_list' %}">{% icon "x" 16 %}Clear</a>{% endif %}
+  </div>
+</form>
+
+<p class="result-count">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }}{% if filtering %} match your search{% else %} waiting for owners{% endif %}</p>
+
+{% if page.object_list %}
+  <div class="tags">
+    {% for item in page %}{% include "_tag.html" %}{% endfor %}
+  </div>
+{% else %}
+  <div class="panel empty">
+    <strong>{% if filtering %}Nothing matches that search{% else %}Nothing has been handed in yet{% endif %}</strong>
+    <p>{% if filtering %}Try a different word or clear the filters.{% endif %} Report your item as lost and we'll email you the moment something similar is handed in.</p>
+    <a class="btn btn-primary" href="{% url 'items:report' 'lost' %}">Report a lost item</a>
+  </div>
+{% endif %}
+
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-outline btn-sm" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.previous_page_number }}">{% icon "arrow-left" 16 %}Previous</a>{% endif %}
+  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-outline btn-sm" href="?{% if keep %}{{ keep }}&{% endif %}page={{ page.next_page_number }}">Next{% icon "arrow-right" 16 %}</a>{% endif %}
+</nav>
+{% endif %}
 {% endblock %}

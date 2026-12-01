@@ -10,14 +10,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import journey
 from .audit import log_action
 from .forms import ClaimForm, CollectionForm, DisposalForm, FoundFilterForm, ItemForm, ReviewForm
-from .matching import find_matches
+from .matching import find_matches, score as match_score
 from .models import AuditLog, Claim, Item
 from .notify import notify
 from .permissions import admin_required, security_required
 
 CLAIMABLE = (Item.Status.OPEN, Item.Status.CLAIM_PENDING)
+
+
+def how_it_works(request):
+    return render(request, "items/how_it_works.html", {"steps": journey.STEPS})
 
 
 def home(request):
@@ -37,10 +42,14 @@ def dashboard(request):
     lost = list(user.items.filter(kind=Item.Kind.LOST).select_related("category", "location"))
     for item in lost:
         item.match_count = len(find_matches(item)) if item.is_open else 0
+        item.journey = journey.for_lost(item, item.match_count)
+    claims = list(user.claims.select_related("found_item", "found_item__category"))
     context = {
         "lost": lost,
         "found": user.items.filter(kind=Item.Kind.FOUND).select_related("category", "location"),
-        "claims": user.claims.select_related("found_item"),
+        "claims": claims,
+        "ready": [c for c in claims if c.status == Claim.Status.APPROVED],
+        "first_visit": not lost and not claims and not user.items.exists(),
     }
     if user.is_security:
         context["pending_claims"] = Claim.objects.filter(status=Claim.Status.PENDING).count()
@@ -77,7 +86,8 @@ def report_item(request, kind):
         else:
             messages.success(request, "Your lost item has been reported.")
             if matches:
-                messages.info(request, f"We found {len(matches)} possible match(es) already.")
+                n = len(matches)
+                messages.info(request, f"Good news: {n} similar item{'s have' if n > 1 else ' has'} already been handed in. Check {'them' if n > 1 else 'it'} below.")
         return redirect("items:detail", pk=item.pk)
     return render(request, "items/report_form.html", {"form": form, "kind": kind})
 
@@ -85,6 +95,7 @@ def report_item(request, kind):
 @login_required
 def found_list(request):
     form = FoundFilterForm(request.GET or None)
+    filtering = any(request.GET.get(k) for k in ("q", "category", "location"))
     qs = Item.objects.filter(kind=Item.Kind.FOUND, status__in=CLAIMABLE).select_related(
         "category", "location"
     )
@@ -97,7 +108,11 @@ def found_list(request):
         if form.cleaned_data.get("location"):
             qs = qs.filter(location=form.cleaned_data["location"])
     page = Paginator(qs, 12).get_page(request.GET.get("page"))
-    return render(request, "items/found_list.html", {"form": form, "page": page})
+    keep = request.GET.copy()
+    keep.pop("page", None)
+    return render(request, "items/found_list.html", {
+        "form": form, "page": page, "filtering": filtering, "keep": keep.urlencode(),
+    })
 
 
 @security_required
@@ -122,10 +137,12 @@ def item_detail(request, pk):
         raise PermissionDenied
     is_owner = item.reported_by_id == request.user.pk
     show_matches = (is_owner or request.user.is_security) and item.is_open
+    matches = find_matches(item) if show_matches else []
     context = {
         "item": item,
+        "journey": journey.for_lost(item, len(matches)) if is_owner and not item.is_found else None,
         "is_owner": is_owner,
-        "matches": find_matches(item) if show_matches else [],
+        "matches": matches,
         "show_hidden": request.user.is_security or (is_owner and item.is_found),
         "can_claim": item.is_found and item.status in CLAIMABLE and not is_owner,
         "my_claim": item.claims.filter(claimant=request.user).first() if item.is_found else None,
@@ -163,7 +180,14 @@ def claim_create(request, pk):
         messages.error(request, "You have reached the claim limit for this item. Please visit the security office.")
         return redirect("items:detail", pk=pk)
 
-    form = ClaimForm(request.POST or None, user=request.user)
+    # Pre-select the student's own lost report that best matches this item.
+    best = None
+    if request.method != "POST":
+        mine = Item.objects.filter(kind=Item.Kind.LOST, reported_by=request.user, status=Item.Status.OPEN)
+        scored = sorted(((match_score(l, item), l) for l in mine), key=lambda p: p[0], reverse=True)
+        if scored and scored[0][0] >= settings.MATCH_THRESHOLD:
+            best = scored[0][1].pk
+    form = ClaimForm(request.POST or None, user=request.user, initial={"lost_report": best})
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             claim = form.save(commit=False)
@@ -184,7 +208,7 @@ def claim_detail(request, pk):
     claim = get_object_or_404(Claim.objects.select_related("found_item", "claimant"), pk=pk)
     if claim.claimant_id != request.user.pk and not request.user.is_security:
         raise PermissionDenied
-    return render(request, "items/claim_detail.html", {"claim": claim, "new_code": None})
+    return render(request, "items/claim_detail.html", {"claim": claim, "new_code": None, "journey": journey.for_claim(claim)})
 
 
 @login_required
@@ -194,7 +218,7 @@ def reveal_code(request, pk):
     claim = get_object_or_404(Claim, pk=pk, claimant=request.user, status=Claim.Status.APPROVED)
     code = claim.issue_code()
     log_action(request, "claim.code_reissued", claim)
-    return render(request, "items/claim_detail.html", {"claim": claim, "new_code": code})
+    return render(request, "items/claim_detail.html", {"claim": claim, "new_code": code, "journey": journey.for_claim(claim)})
 
 
 @security_required

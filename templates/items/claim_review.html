@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_staff.html" %}
 {% block title %}Review claim #{{ claim.pk }} · {{ SITE_NAME }}{% endblock %}
 {% block content %}
 <h1 class="h4 mb-3">Review claim #{{ claim.pk }} <span class="badge s-{{ claim.status }} fs-6 align-middle">{{ claim.get_status_display }}</span></h1>
@@ -25,7 +25,7 @@
 {% if claim.status == 'pending' %}
 <div class="card p-3 mt-4 col-lg-7">
   <form method="post">{% csrf_token %}
-    {% include "form_fields.html" %}
+    {% include "form_fields_staff.html" %}
     <button class="btn btn-primary">Record decision</button>
   </form>
   <p class="small text-muted mt-2 mb-0">Approving rejects any other pending claims on this item and emails the claimant a one-time collection code.</p>

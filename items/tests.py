@@ -241,6 +241,31 @@ class HoldingAndAuditTests(Base):
         self.assertEqual(self.client.get(reverse("items:audit_log")).status_code, 200)
 
 
+class StudentGuideTests(Base):
+    def test_journey_moves_with_the_claim(self):
+        lost = self.item("lost", "Tecno phone", "blue case cracked protector", self.owner, days_ago=2)
+        found = self.item("found", "Tecno phone", "blue cover cracked protector", self.finder)
+        self.login(self.owner)
+        resp = self.client.get(reverse("items:detail", args=[lost.pk]))
+        self.assertEqual(resp.context["journey"]["current"]["key"], "matched")
+        # Claim form pre-selects the matching lost report
+        resp = self.client.get(reverse("items:claim", args=[found.pk]))
+        self.assertEqual(resp.context["form"].initial["lost_report"], lost.pk)
+        self.client.post(reverse("items:claim", args=[found.pk]), {
+            "identifying_details": "dog wallpaper", "where_when_lost": "library", "lost_report": lost.pk})
+        resp = self.client.get(reverse("items:detail", args=[lost.pk]))
+        self.assertEqual(resp.context["journey"]["current"]["key"], "claimed")
+
+    def test_first_visit_shows_tour(self):
+        self.login(self.owner)
+        self.assertContains(self.client.get(reverse("items:dashboard")), "data-auto")
+        self.item("lost", "Keys", "two keys", self.owner)
+        self.assertNotContains(self.client.get(reverse("items:dashboard")), "data-auto")
+
+    def test_guide_page_is_public(self):
+        self.assertContains(self.client.get(reverse("items:how")), "How lost and found works")
+
+
 class SmokeTests(Base):
     def test_every_page_renders(self):
         found = self.item("found", "Phone", "blue", self.finder)
@@ -249,7 +274,7 @@ class SmokeTests(Base):
         for name, args in [("home", []), ("dashboard", []), ("found_list", []), ("lost_list", []),
                            ("detail", [found.pk]), ("detail", [lost.pk]), ("review_queue", []),
                            ("expired", []), ("audit_log", []), ("reports", []),
-                           ("report", ["lost"]), ("report", ["found"])]:
+                           ("report", ["lost"]), ("report", ["found"]), ("how", [])]:
             self.assertEqual(self.client.get(reverse(f"items:{name}", args=args)).status_code, 200, name)
         self.client.logout()
         for name in ["accounts:login", "accounts:register", "items:home"]:

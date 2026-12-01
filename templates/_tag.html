@@ -1,0 +1,14 @@
+{% load ui %}
+<div class="tag-wrap">
+  <a class="tag-card" href="{% url 'items:detail' item.pk %}">
+    <div class="tag-photo">
+      {% if item.photo %}<img src="{{ item.photo.url }}" alt="" loading="lazy">{% else %}{% icon item.category.icon 40 %}{% endif %}
+    </div>
+    <span class="tag-no">No. {{ item.pk|stringformat:"04d" }}</span>
+    <div class="tag-title">{{ item.title }}</div>
+    <div class="tag-meta">
+      <span>{% icon "map-pin" 15 %}{{ item.location }}</span>
+      <span>{% icon "calendar" 15 %}Found {{ item.event_date|date:"j M" }}</span>
+    </div>
+  </a>
+</div>

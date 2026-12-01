@@ -1,66 +1,105 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ item.title }} · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row g-4">
-  <div class="col-lg-7">
-    <div class="card p-4">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <span class="text-uppercase small text-muted">{{ item.get_kind_display }} item</span>
-          <h1 class="h4">{{ item.title }}</h1>
-        </div>
-        <span class="badge s-{{ item.status }}">{{ item.get_status_display }}</span>
-      </div>
-      {% if item.photo %}<img src="{{ item.photo.url }}" class="img-fluid rounded my-3" alt="{{ item.title }}" style="max-height:360px">{% endif %}
-      <dl class="row mb-0">
-        <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ item.category }}</dd>
-        <dt class="col-sm-4">{% if item.is_found %}Found at{% else %}Lost around{% endif %}</dt><dd class="col-sm-8">{{ item.location }}</dd>
-        <dt class="col-sm-4">Date</dt><dd class="col-sm-8">{{ item.event_date|date:"l j F Y" }}</dd>
-        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ item.description|linebreaksbr }}</dd>
-        {% if item.is_found and show_hidden %}
-          <dt class="col-sm-4 text-danger">Private detail</dt><dd class="col-sm-8">{{ item.hidden_detail }} <span class="small text-muted">(staff only)</span></dd>
-        {% endif %}
-        {% if item.is_found and user.is_security %}
-          <dt class="col-sm-4">Hold until</dt><dd class="col-sm-8">{{ item.holding_until|date:"j M Y" }}</dd>
-          <dt class="col-sm-4">Logged by</dt><dd class="col-sm-8">{{ item.reported_by }}</dd>
-        {% endif %}
+{% if item.is_found %}
+  <a class="back" href="{% url 'items:found_list' %}">{% icon "arrow-left" 18 %}All found items</a>
+{% else %}
+  <a class="back" href="{% url 'items:dashboard' %}">{% icon "arrow-left" 18 %}My items</a>
+{% endif %}
+
+{% if journey %}
+  <div class="page-head"><h1>{{ item.title }}</h1><p class="muted">Your lost report from {{ item.created_at|date:"j F Y" }}</p></div>
+  {% include "_journey.html" %}
+  <div style="height:32px"></div>
+{% endif %}
+
+<div class="detail-grid">
+  <div>
+    {% if item.is_found %}
+    <div class="tag-wrap">
+      <article class="tag-card tag-hero">
+        <span class="tag-no">Lost property tag No. {{ item.pk|stringformat:"04d" }}</span>
+        <h1 style="margin-bottom:8px">{{ item.title }}</h1>
+        <span class="pill {{ item.status|tone }}">{{ item.get_status_display }}</span>
+        {% if item.photo %}<div class="tag-photo" style="margin-top:24px;max-width:460px"><img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}"></div>{% endif %}
+        <dl class="facts">
+          <div><dt>{% icon item.category.icon 18 %}Type</dt><dd>{{ item.category }}</dd></div>
+          <div><dt>{% icon "map-pin" 18 %}Found at</dt><dd>{{ item.location }}</dd></div>
+          <div><dt>{% icon "calendar" 18 %}Found on</dt><dd>{{ item.event_date|date:"l j F Y" }}</dd></div>
+          <div><dt>{% icon "list" 18 %}Description</dt><dd>{{ item.description|linebreaksbr }}</dd></div>
+          {% if show_hidden %}<div><dt>{% icon "eye-off" 18 %}Private detail</dt><dd>{{ item.hidden_detail }} <span class="small">(only you and security can see this)</span></dd></div>{% endif %}
+        </dl>
+      </article>
+    </div>
+    {% else %}
+    <article class="lost-sheet">
+      <div class="panel-head"><h2>What you reported</h2><span class="pill {{ item.status|tone }}">{{ item.get_status_display }}</span></div>
+      {% if item.photo %}<img src="{{ item.photo.url }}" alt="Photo of {{ item.title }}" style="max-height:280px;border-radius:12px;margin-bottom:16px">{% endif %}
+      <dl class="facts">
+        <div><dt>{% icon item.category.icon 18 %}Type</dt><dd>{{ item.category }}</dd></div>
+        <div><dt>{% icon "map-pin" 18 %}Lost around</dt><dd>{{ item.location }}</dd></div>
+        <div><dt>{% icon "calendar" 18 %}Last seen</dt><dd>{{ item.event_date|date:"l j F Y" }}</dd></div>
+        <div><dt>{% icon "list" 18 %}Description</dt><dd>{{ item.description|linebreaksbr }}</dd></div>
       </dl>
-      {% if can_claim %}
-        <hr>
-        {% if my_claim %}
-          <p class="mb-0">You have a claim on this item: <a href="{% url 'items:claim_detail' my_claim.pk %}">{{ my_claim.get_status_display }}</a></p>
-        {% else %}
-          <p>Think this is yours? You'll be asked a few questions only the owner could answer.</p>
-          <a href="{% url 'items:claim' item.pk %}" class="btn btn-primary">This is mine, start a claim</a>
-        {% endif %}
+      {% if is_owner and item.is_open %}
+      <form method="post" action="{% url 'items:close' item.pk %}" style="margin-top:24px">{% csrf_token %}
+        <button class="btn btn-outline btn-sm">{% icon "check" 18 %}I found it myself, close this report</button>
+      </form>
       {% endif %}
-    </div>
-  </div>
-  <div class="col-lg-5">
-    {% if matches %}
-    <div class="card p-3 mb-4">
-      <h2 class="h6">Possible matches</h2>
-      <ul class="list-group list-group-flush">
-        {% for other, score in matches %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-          <div><a href="{% url 'items:detail' other.pk %}">{{ other.title }}</a>
-            <div class="small text-muted">{{ other.location }} · {{ other.event_date|date:"j M" }}</div></div>
-          <span class="badge bg-secondary" title="Match score out of 100">{{ score }}%</span>
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% elif is_owner and item.is_open %}
-    <div class="card p-3 mb-4"><p class="mb-0 text-muted">No matches yet. We'll email you as soon as something similar is reported.</p></div>
+    </article>
     {% endif %}
+  </div>
+
+  <div class="{% if journey %}first-on-mobile{% endif %}">
+    {% if item.is_found and can_claim %}
+      {% if my_claim %}
+        <div class="claim-cta">
+          <h2>You've claimed this item</h2>
+          <p>Status: {{ my_claim.get_status_display }}.</p>
+          <a class="btn btn-primary btn-block" href="{% url 'items:claim_detail' my_claim.pk %}">View my claim</a>
+        </div>
+      {% else %}
+        <div class="claim-cta">
+          <h2>Is this yours?</h2>
+          <p>Start a claim and answer a few questions only the owner could answer. A security officer will check them before the item is released.</p>
+          <a class="btn btn-primary btn-block" href="{% url 'items:claim' item.pk %}">This is mine, start a claim</a>
+        </div>
+      {% endif %}
+      <p class="privacy-note">{% icon "shield-check" 20 %}<span>The finder recorded a private detail about this item. Staff use it to make sure it goes back to the right person.</span></p>
+    {% elif item.is_found and is_owner %}
+      <div class="panel">
+        <h2>Thanks for handing this in</h2>
+        <p style="margin:0">Please take it to the security office if you haven't already. We've let anyone with a similar lost report know.</p>
+      </div>
+    {% endif %}
+
+    {% if matches %}
+    <section class="panel">
+      <div class="panel-head"><h2>{% if item.is_found %}Similar lost reports{% else %}Possible matches{% endif %}</h2></div>
+      <p class="small muted">Ranked by how closely the type, place, date and description match.</p>
+      {% for other, score in matches %}
+        <a class="match-item" href="{% url 'items:detail' other.pk %}">
+          <span><strong>{{ other.title }}</strong><br><span class="small muted">{{ other.location }}, {{ other.event_date|date:"j M" }}</span></span>
+          <span class="score" title="Match score out of 100">{{ score }}% match</span>{% icon "chevron-right" 18 %}
+        </a>
+      {% endfor %}
+    </section>
+    {% elif journey and item.is_open %}
+    <section class="panel">
+      <h2>No matches yet</h2>
+      <p>Nothing similar has been handed in so far. We'll email you as soon as something is.</p>
+      <a class="btn btn-outline btn-sm" href="{% url 'items:found_list' %}">{% icon "search" 18 %}Browse found items yourself</a>
+    </section>
+    {% endif %}
+
     {% if claims %}
-    <div class="card p-3">
-      <h2 class="h6">Claims on this item</h2>
-      <ul class="list-group list-group-flush">{% for c in claims %}
-        <li class="list-group-item d-flex justify-content-between"><a href="{% url 'items:claim_review' c.pk %}">#{{ c.pk }} by {{ c.claimant }}</a>
-          <span class="badge s-{{ c.status }}">{{ c.get_status_display }}</span></li>
-      {% endfor %}</ul>
-    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>Claims (staff view)</h2></div>
+      {% for c in claims %}
+        <a class="match-item" href="{% url 'items:claim_review' c.pk %}"><span>#{{ c.pk }} by {{ c.claimant }}</span><span class="pill {{ c.status|tone }}">{{ c.get_status_display }}</span></a>
+      {% endfor %}
+    </section>
     {% endif %}
   </div>
 </div>

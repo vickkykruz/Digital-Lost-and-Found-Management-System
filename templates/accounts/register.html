@@ -1,13 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Register · {{ SITE_NAME }}{% endblock %}
+{% load ui %}
+{% block title %}Create an account · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-6">
-  <div class="card p-4">
-    <h1 class="h4 mb-3">Create your account</h1>
-    <form method="post">{% csrf_token %}
-      {% include "form_fields.html" %}
-      <button class="btn btn-primary w-100">Register</button>
-    </form>
+<div class="auth">
+  <div class="auth-side">
+    <h1>Create your account</h1>
+    <p class="lede">You'll need one to report lost items, get match alerts and claim things back.</p>
+    <div class="guide" style="position:static;margin-top:24px">
+      <h2>{% icon "shield-check" %}Why we ask</h2>
+      <ol>
+        <li><span><strong>Institutional email</strong>So match alerts and collection codes reach you, and only students and staff can claim items.</span></li>
+        <li><span><strong>Your real name</strong>Security checks it against your student ID when you collect.</span></li>
+      </ol>
+    </div>
   </div>
-</div></div>
+  <form class="auth-card" method="post" novalidate>
+    {% csrf_token %}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      {% include "_field.html" with field=form.first_name %}
+      {% include "_field.html" with field=form.last_name %}
+    </div>
+    {% include "_field.html" with field=form.email %}
+    {% include "_field.html" with field=form.username %}
+    {% include "_field.html" with field=form.phone %}
+    {% include "_field.html" with field=form.password1 %}
+    {% include "_field.html" with field=form.password2 %}
+    <button class="btn btn-primary btn-block">Create account</button>
+    <p class="small muted" style="margin:16px 0 0">Already registered? <a href="{% url 'accounts:login' %}">Log in</a></p>
+  </form>
+</div>
 {% endblock %}

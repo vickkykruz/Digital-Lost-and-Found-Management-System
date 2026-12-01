@@ -1,14 +1,106 @@
 {% extends "base.html" %}
-{% block title %}Report {{ kind }} item · {{ SITE_NAME }}{% endblock %}
+{% load ui %}
+{% block title %}{% if kind == 'lost' %}Report a lost item{% else %}Report a found item{% endif %} · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-7">
-  <div class="card p-4">
-    <h1 class="h4">{% if kind == 'lost' %}Report a lost item{% else %}Report a found item{% endif %}</h1>
-    <p class="text-muted">{% if kind == 'lost' %}The more detail you give, the better our matching works. We'll email you if something similar is handed in.{% else %}Thank you for helping. After submitting, please take the item to the security office.{% endif %}</p>
-    <form method="post" enctype="multipart/form-data">{% csrf_token %}
-      {% include "form_fields.html" %}
-      <button class="btn btn-primary">Submit report</button>
-    </form>
-  </div>
-</div></div>
+<a class="back" href="{% url 'items:dashboard' %}">{% icon "arrow-left" 18 %}My items</a>
+<div class="page-head">
+  {% if kind == 'lost' %}
+    <h1>Report a lost item</h1>
+    <p class="lede">Three quick steps. We'll keep checking every item that's handed in against your report.</p>
+  {% else %}
+    <h1>Thanks for handing something in</h1>
+    <p class="lede">Log it here so the owner can find it, then take it to the security office.</p>
+  {% endif %}
+</div>
+
+<div class="layout-aside">
+  <form class="panel" method="post" enctype="multipart/form-data" data-wizard novalidate>
+    {% csrf_token %}
+    <div class="wizard-steps" aria-hidden="true"><span></span><span></span>{% if kind == 'found' %}<span></span>{% endif %}<span></span></div>
+    <p class="step-label" data-step-label aria-live="polite"></p>
+    {% for e in form.non_field_errors %}<div class="flash error">{{ e }}</div>{% endfor %}
+
+    <section class="wstep" data-title="What is it?">
+      <h2>What is it?</h2>
+      <div class="field{% if form.category.errors %} has-error{% endif %}">
+        <span class="label">{{ form.category.label }}</span>
+        <div class="chips" role="radiogroup" aria-label="{{ form.category.label }}">
+          {% for radio in form.category %}
+            <div class="chip">
+              <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}" {% if radio.data.selected %}checked{% endif %} required>
+              <label for="{{ radio.id_for_label }}">{% icon radio.data.value.instance.icon 20 %}{{ radio.choice_label }}</label>
+            </div>
+          {% endfor %}
+        </div>
+        {% for e in form.category.errors %}<p class="error">{{ e }}</p>{% endfor %}
+      </div>
+      {% include "_field.html" with field=form.title %}
+      {% include "_field.html" with field=form.description %}
+      <div class="field{% if form.photo.errors %} has-error{% endif %}">
+        <span class="label">{{ form.photo.label }} <span class="muted small">(optional)</span></span>
+        <p class="hint">{{ form.photo.help_text }}</p>
+        <label class="upload">{% icon "camera" 26 %}<span><strong data-file-name>Choose a photo (optional)</strong><br><span class="small muted">JPG or PNG, up to 5 MB</span></span>{{ form.photo }}</label>
+        {% for e in form.photo.errors %}<p class="error">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="wstep-nav"><span></span><button class="btn btn-ink" data-next>Continue</button></div>
+    </section>
+
+    <section class="wstep" data-title="Where and when?">
+      <h2>{% if kind == 'lost' %}Where and when did you lose it?{% else %}Where and when did you find it?{% endif %}</h2>
+      {% include "_field.html" with field=form.location %}
+      {% include "_field.html" with field=form.event_date %}
+      <div class="wstep-nav"><button class="btn btn-quiet" data-prev>{% icon "arrow-left" 18 %}Back</button><button class="btn btn-ink" data-next>Continue</button></div>
+    </section>
+
+    {% if kind == 'found' %}
+    <section class="wstep" data-title="Private detail">
+      <h2>One detail only the owner would know</h2>
+      <div class="private-box">
+        {% include "_field.html" with field=form.hidden_detail %}
+        <p class="small" style="margin:0;display:flex;gap:8px">{% icon "eye-off" 18 %}Hidden from students. Only security staff can see this.</p>
+      </div>
+      <div class="wstep-nav"><button class="btn btn-quiet" data-prev>{% icon "arrow-left" 18 %}Back</button><button class="btn btn-ink" data-next>Continue</button></div>
+    </section>
+    {% endif %}
+
+    <section class="wstep" data-title="Check and send" data-review>
+      <h2>Check your report</h2>
+      <dl class="review-list">
+        <div><dt>Type</dt><dd data-review-for="category"></dd></div>
+        <div><dt>Name</dt><dd data-review-for="title"></dd></div>
+        <div><dt>Description</dt><dd data-review-for="description"></dd></div>
+        <div><dt>Place</dt><dd data-review-for="location"></dd></div>
+        <div><dt>Date</dt><dd data-review-for="event_date"></dd></div>
+        <div><dt>Photo</dt><dd data-review-for="photo"></dd></div>
+        {% if kind == 'found' %}<div><dt>Private detail</dt><dd data-review-for="hidden_detail"></dd></div>{% endif %}
+      </dl>
+      <div class="wstep-nav">
+        <button class="btn btn-quiet" data-prev>{% icon "arrow-left" 18 %}Back</button>
+        <button class="btn btn-primary" type="submit">{% if kind == 'lost' %}Report lost item{% else %}Log found item{% endif %}</button>
+      </div>
+    </section>
+  </form>
+
+  <aside class="guide">
+    {% if kind == 'lost' %}
+      <h2>{% icon "circle-help" %}What happens after you report</h2>
+      <ol>
+        <li><span><strong>We check right away</strong>Your report is compared with every item already handed in.</span></li>
+        <li><span><strong>And keep checking</strong>Each new found item is compared too. We'll email you if one looks similar.</span></li>
+        <li><span><strong>You claim it</strong>If a match is yours, answer a few questions to prove it.</span></li>
+        <li><span><strong>You collect it</strong>Once staff approve, bring your code and student ID to security.</span></li>
+      </ol>
+      <p class="note">{% icon "info" 18 %}<span>Tip: write it the way you'd describe it to a friend. "Black Tecno, blue case, cracked protector" works better than "phone".</span></p>
+    {% else %}
+      <h2>{% icon "circle-help" %}What happens next</h2>
+      <ol>
+        <li><span><strong>Log it here</strong>Students can see the general description and search for it.</span></li>
+        <li><span><strong>Hand it in</strong>Take the item to the security office today if you can.</span></li>
+        <li><span><strong>We find the owner</strong>Anyone who reported a similar item gets an email straight away.</span></li>
+        <li><span><strong>Staff check claims</strong>They use your private detail to make sure it goes to the real owner.</span></li>
+      </ol>
+      <p class="note">{% icon "lock" 18 %}<span>Please don't hand items directly to someone who says they're the owner. Security checks every claim.</span></p>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

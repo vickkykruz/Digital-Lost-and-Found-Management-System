@@ -6,6 +6,7 @@ app_name = "items"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("how-it-works/", views.how_it_works, name="how"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("report/<str:kind>/", views.report_item, name="report"),
     path("found/", views.found_list, name="found_list"),

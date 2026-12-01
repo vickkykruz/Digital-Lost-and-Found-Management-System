@@ -1,34 +1,74 @@
 {% extends "base.html" %}
-{% block title %}Claim #{{ claim.pk }} · {{ SITE_NAME }}{% endblock %}
+{% load ui %}
+{% block title %}Your claim · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-7">
-  <div class="card p-4">
-    <div class="d-flex justify-content-between"><h1 class="h4">Claim #{{ claim.pk }}</h1><span class="badge s-{{ claim.status }} align-self-start">{{ claim.get_status_display }}</span></div>
-    <p>Item: <a href="{% url 'items:detail' claim.found_item.pk %}">{{ claim.found_item.title }}</a></p>
-    <dl>
-      <dt>Identifying details you gave</dt><dd>{{ claim.identifying_details|linebreaksbr }}</dd>
-      <dt>Where and when you lost it</dt><dd>{{ claim.where_when_lost|linebreaksbr }}</dd>
-      {% if claim.review_note %}<dt>Note from staff</dt><dd>{{ claim.review_note }}</dd>{% endif %}
-    </dl>
+<a class="back" href="{% url 'items:dashboard' %}">{% icon "arrow-left" 18 %}My items</a>
+<div class="page-head">
+  <h1>Your claim for "{{ claim.found_item.title }}"</h1>
+  <p class="muted">Sent {{ claim.created_at|date:"j F Y, H:i" }}</p>
+</div>
 
+{% include "_journey.html" %}
+
+<div class="detail-grid" style="margin-top:32px">
+  <div>
     {% if new_code %}
-      <div class="alert alert-success">
-        <div class="small">Your collection code</div>
-        <div class="display-6 fw-bold font-monospace" style="letter-spacing:.3em">{{ new_code }}</div>
-        <div class="small">Show this at the security office. It works once and expires in a few days. This page won't show it again, so write it down. Never share it.</div>
+      <div class="ticket">
+        <div class="ticket-main">
+          <strong>Your collection code</strong>
+          <div class="ticket-code" aria-label="Code {{ new_code|make_list|join:' ' }}">{{ new_code }}</div>
+          <p class="small" style="margin:0">Show this at the security office with your student ID. Write it down: for your safety this page won't show it again.</p>
+        </div>
+        <div class="ticket-stub">{% icon "ticket" 44 %}</div>
       </div>
     {% elif claim.status == 'approved' and claim.claimant_id == user.pk %}
-      <div class="alert alert-info">
-        <p>Good news: your claim was approved. Your collection code was emailed to you.</p>
+      <div class="panel">
+        <h2>Ready to collect</h2>
+        <p>We emailed your collection code to <strong>{{ user.email }}</strong>. Take it and your student ID to the security office within {{ claim.code_expires_at|timeuntil }}.</p>
         <form method="post" action="{% url 'items:reveal_code' claim.pk %}">{% csrf_token %}
-          <button class="btn btn-sm btn-outline-primary">Show a new code (the old one will stop working)</button>
+          <button class="btn btn-ink">{% icon "ticket" 18 %}Show a new code</button>
+          <p class="small muted" style="margin-top:8px">Can't find the email? A new code replaces the old one, which stops working straight away.</p>
         </form>
       </div>
-    {% elif claim.status == 'pending' %}
-      <div class="alert alert-secondary mb-0">A staff member will review your claim soon. You'll get an email with the decision.</div>
-    {% elif claim.status == 'collected' %}
-      <div class="alert alert-success mb-0">Collected on {{ claim.collected_at|date:"j M Y, H:i" }}. Glad you got it back!</div>
     {% endif %}
+
+    <section class="panel">
+      <h2>What you told us</h2>
+      <dl class="facts">
+        <div><dt>{% icon "key-round" 18 %}Why it's yours</dt><dd>{{ claim.identifying_details|linebreaksbr }}</dd></div>
+        <div><dt>{% icon "map-pin" 18 %}Where and when</dt><dd>{{ claim.where_when_lost|linebreaksbr }}</dd></div>
+      </dl>
+      {% if claim.review_note %}
+        <div class="privacy-note">{% icon "info" 20 %}<span><strong>Note from security:</strong> {{ claim.review_note }}</span></div>
+      {% endif %}
+    </section>
   </div>
-</div></div>
+
+  <aside class="guide">
+    {% if claim.status == 'approved' %}
+      <h2>{% icon "ticket" %}At the security office</h2>
+      <ol>
+        <li><span><strong>Bring your student ID</strong>Staff check that it matches your account.</span></li>
+        <li><span><strong>Give your code</strong>Staff enter it. Each code works once.</span></li>
+        <li><span><strong>Take your item</strong>The handover is recorded, and your lost report is closed automatically.</span></li>
+      </ol>
+      <p class="note">{% icon "lock" 18 %}<span>Never share your code. Staff will never ask for it by phone or message.</span></p>
+    {% elif claim.status == 'rejected' %}
+      <h2>{% icon "circle-help" %}What you can do</h2>
+      <ol>
+        <li><span><strong>Read the note</strong>Staff explain why the claim wasn't approved.</span></li>
+        <li><span><strong>Try again</strong>Claim the item again with more specific details.</span></li>
+        <li><span><strong>Visit in person</strong>Bring proof of ownership, like a receipt or a photo of you with it.</span></li>
+      </ol>
+      <a class="btn btn-outline btn-sm" href="{% url 'items:detail' claim.found_item.pk %}" style="margin-top:16px">Go to the item</a>
+    {% else %}
+      <h2>{% icon "circle-help" %}While you wait</h2>
+      <ol>
+        <li><span><strong>Staff review it</strong>Usually within one or two working days.</span></li>
+        <li><span><strong>Check your email</strong>You'll get the decision and, if approved, your code.</span></li>
+        <li><span><strong>Collect it</strong>Bring the code and your student ID to the security office.</span></li>
+      </ol>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}

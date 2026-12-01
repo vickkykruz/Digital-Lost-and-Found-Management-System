@@ -1,15 +1,33 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Claim {{ item.title }} · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-7">
-  <div class="card p-4">
-    <h1 class="h4">Claim: {{ item.title }}</h1>
-    <p class="text-muted">To protect owners, a staff member checks every claim against a private detail recorded when the item was handed in. Be as specific as you can.</p>
-    <form method="post">{% csrf_token %}
-      {% include "form_fields.html" %}
-      <button class="btn btn-primary">Submit claim</button>
-      <a href="{% url 'items:detail' item.pk %}" class="btn btn-link">Cancel</a>
-    </form>
-  </div>
-</div></div>
+<a class="back" href="{% url 'items:detail' item.pk %}">{% icon "arrow-left" 18 %}Back to the item</a>
+<div class="page-head">
+  <h1>Claim "{{ item.title }}"</h1>
+  <p class="lede">Tell us what makes it yours. A security officer compares your answers with what the finder recorded.</p>
+</div>
+
+<div class="layout-aside">
+  <form class="panel" method="post" novalidate>
+    {% csrf_token %}
+    {% include "_field.html" with field=form.identifying_details %}
+    {% include "_field.html" with field=form.where_when_lost %}
+    {% if form.fields.lost_report.queryset.exists %}{% include "_field.html" with field=form.lost_report %}{% endif %}
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit">Send claim for checking</button>
+      <a class="btn btn-quiet" href="{% url 'items:detail' item.pk %}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="guide">
+    <h2>{% icon "shield-check" %}Making a strong claim</h2>
+    <ol>
+      <li><span><strong>Be specific</strong>"Lock screen is my sister's graduation photo" beats "it's a black phone".</span></li>
+      <li><span><strong>Skip the obvious</strong>Anyone can read the public description. Tell us what it doesn't say.</span></li>
+      <li><span><strong>Be honest</strong>False claims are recorded and may be reported to the student affairs office.</span></li>
+    </ol>
+    <p class="note">{% icon "info" 18 %}<span>Most claims are reviewed within one or two working days. We'll email you the decision.</span></p>
+  </aside>
+</div>
 {% endblock %}

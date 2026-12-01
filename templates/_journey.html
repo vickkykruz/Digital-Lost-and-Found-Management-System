@@ -1,0 +1,16 @@
+{% load ui %}
+<section class="journey" aria-label="Where your item is in the process">
+  <ol>
+    {% for s in journey.steps %}
+    <li class="{{ s.state }}"{% if s.state == 'current' %} aria-current="step"{% endif %}>
+      <span class="dot">{% if s.state == 'done' %}{% icon "check" 20 %}{% else %}{% icon s.icon 18 %}{% endif %}</span>
+      {{ s.title }}
+    </li>
+    {% endfor %}
+  </ol>
+  <div class="journey-now{% if journey.problem %} journey-problem{% endif %}">
+    {% if journey.problem %}{% icon "triangle-alert" 22 %}{% else %}{% icon "info" 22 %}{% endif %}
+    <p><strong>{% if journey.problem %}Not approved{% else %}{{ journey.current.title }}: what happens now{% endif %}</strong>
+      {% if journey.problem %}{{ journey.problem }}{% else %}{{ journey.current.now }}{% endif %}</p>
+  </div>
+</section>
